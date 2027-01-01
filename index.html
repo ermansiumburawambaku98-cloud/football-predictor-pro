@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080e19">
+<title>Football Predictor Pro</title>
+<style>
+:root {
+  --bg:#080e19;
+  --panel:#111c2c;
+  --panel2:#172438;
+  --green:#27e58a;
+  --muted:#8291a6;
+  --border:#24344a;
+  --white:#f3f7fc;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--white);
+ font-family:Arial,sans-serif;padding-bottom:85px;
+}
+header{
+ padding:22px 18px 17px;
+ background:linear-gradient(135deg,#101e30,#080e19);
+ border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{
+ width:42px;height:42px;border-radius:13px;
+ background:var(--green);color:#07130e;
+ display:grid;place-items:center;font-size:23px;font-weight:bold;
+}
+.brand h1{font-size:19px;margin:0}
+.brand small{color:var(--green);font-size:10px;letter-spacing:2px}
+.header-row{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.date{color:var(--muted);font-size:12px}
+.status{font-size:11px;color:var(--green)}
+main{padding:17px;max-width:850px;margin:auto}
+h2{font-size:19px;margin:5px 0 5px}
+.sub{font-size:12px;color:var(--muted);margin-bottom:17px}
+.summary{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0;
+}
+.stat{
+ background:var(--panel);border:1px solid var(--border);
+ padding:13px 9px;border-radius:13px;
+}
+.stat b{font-size:21px;color:var(--green);display:block}
+.stat span{font-size:10px;color:var(--muted)}
+.tools{display:flex;gap:8px;margin:15px 0;flex-wrap:wrap}
+button,select,input{
+ font:inherit;
+}
+button{
+ border:0;border-radius:10px;padding:11px 14px;
+ background:var(--panel2);color:var(--white);cursor:pointer;
+}
+button.primary{background:var(--green);color:#06140c;font-weight:bold}
+button:disabled{opacity:.5}
+input,select{
+ background:var(--panel);color:white;border:1px solid var(--border);
+ padding:11px;border-radius:9px;max-width:100%;
+}
+.match{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:14px;padding:15px;margin-bottom:12px;
+}
+.match-top{display:flex;justify-content:space-between;gap:8px}
+.league{font-size:11px;color:var(--green)}
+.time{font-size:11px;color:var(--muted)}
+.teams{
+ display:grid;grid-template-columns:1fr 50px 1fr;
+ align-items:center;text-align:center;margin:19px 0;
+}
+.team{font-size:13px;font-weight:bold}
+.vs{color:var(--muted);font-size:12px}
+.details{font-size:11px;color:var(--muted);line-height:1.7}
+.prediction{
+ border-top:1px solid var(--border);padding-top:12px;
+ display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.prediction strong{color:var(--green);font-size:13px}
+.tag{
+ background:#173b30;color:var(--green);border-radius:6px;
+ padding:5px 8px;font-size:10px;
+}
+.section{display:none}
+.section.active{display:block}
+.nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#101b2a;border-top:1px solid var(--border);
+ display:flex;justify-content:space-around;padding:10px 3px;
+ z-index:10;
+}
+.nav button{background:transparent;color:var(--muted);font-size:10px;padding:8px 10px}
+.nav button.active{color:var(--green)}
+.nav span{display:block;font-size:19px;margin-bottom:3px}
+.box{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:14px;padding:15px;margin:13px 0;
+}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.empty{text-align:center;padding:35px 15px;color:var(--muted)}
+.pick{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:8px;border-bottom:1px solid var(--border);padding:11px 0;
+}
+.pick:last-child{border:0}
+.pick button{background:#173b30;color:var(--green)}
+.green{color:var(--green)}
+#error{color:#ff8888;font-size:12px;line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:10px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="brand">
+  <div class="logo">⚽</div>
+  <div>
+   <h1>FOOTBALL PREDICTOR PRO</h1>
+   <small>INTELLIGENCE • FOOTBALL DATA</small>
+  </div>
+ </div>
+ <div class="header-row">
+  <div class="date" id="today"></div>
+  <div class="status" id="connection">● Menghubungkan API...</div>
+ </div>
+</header>
+
+<main>
+ <section id="dashboard" class="section active">
+  <h2>Dashboard Pertandingan</h2>
+  <div class="sub">Data pertandingan sepak bola</div>
+
+  <div class="summary">
+   <div class="stat"><b id="total">0</b><span>PERTANDINGAN</span></div>
+   <div class="stat"><b id="live">0</b><span>LIVE</span></div>
+   <div class="stat"><b id="finished">0</b><span>SELESAI</span></div>
+  </div>
+
+  <div class="tools">
+   <input type="date" id="matchDate">
+   <button class="primary" onclick="loadMatches()">↻ Refresh</button>
+  </div>
+
+  <div id="error"></div>
+  <div id="matches"><div class="empty">Memuat pertandingan...</div></div>
+ </section>
+
+ <section id="statistics" class="section">
+  <h2>Statistik</h2>
+  <div class="sub">Ringkasan berdasarkan data pertandingan API</div>
+  <div class="summary">
+   <div class="stat"><b id="statTotal">0</b><span>TOTAL MATCH</span></div>
+   <div class="stat"><b id="statLive">0</b><span>LIVE</span></div>
+   <div class="stat"><b id="statDone">0</b><span>SELESAI</span></div>
+  </div>
+  <div class="box">
+   <h3>Informasi data</h3>
+   <p class="muted" id="statsText">Menunggu data pertandingan.</p>
+  </div>
+  <div class="box">
+   <h3>Catatan prediksi</h3>
+   <p class="muted">Prediksi skor dan peluang kemenangan memerlukan statistik performa tim, kandang/tandang, serta data historis. Aplikasi tidak akan mengarang angka statistik yang belum tersedia.</p>
+  </div>
+ </section>
+
+ <section id="parlay" class="section">
+  <h2>Mix Parlay Manual</h2>
+  <div class="sub">Pilih pertandingan dan susun kombinasi sendiri.</div>
+  <div class="box">
+   <div id="parlayList"><p class="muted">Belum ada pilihan pertandingan.</p></div>
+   <hr style="border-color:var(--border)">
+   <p class="muted">Total pilihan: <b class="green" id="pickCount">0</b></p>
+   <p class="muted">Masukkan odds setiap pilihan secara manual.</p>
+   <div id="oddsList"></div>
+   <h3>Total odds: <span class="green" id="totalOdds">1.00</span></h3>
+   <button onclick="clearParlay()">Hapus semua pilihan</button>
+  </div>
+  <p class="muted">Odds yang dimasukkan adalah angka manual, bukan odds live dari bandar.</p>
+ </section>
+
+ <section id="injuries" class="section">
+  <h2>Informasi Cedera</h2>
+  <div class="box">
+   <div class="green">INJURY CENTER</div>
+   <h3>Informasi pemain</h3>
+   <p class="muted">Informasi cedera membutuhkan endpoint cedera dari backend. Fitur ini akan menampilkan data setelah endpoint tersebut tersedia. Tidak ada nama pemain atau status cedera yang dibuat-buat.</p>
+  </div>
+ </section>
+</main>
+
+<nav class="nav">
+ <button class="active" onclick="showTab('dashboard',this)"><span>⌂</span>Home</button>
+ <button onclick="showTab('statistics',this)"><span>▥</span>Statistik</button>
+ <button onclick="showTab('parlay',this)"><span>⚽</span>Parlay</button>
+ <button onclick="showTab('injuries',this)"><span>✚</span>Cedera</button>
+</nav>
+
+<footer>FOOTBALL PREDICTOR PRO • DATA PROVIDED BY API</footer>
+
+<script>
+const API = "https://football-predictor-api.ermansiumburawambaku98.workers.dev";
+
+let fixtures = [];
+let selections = [];
+
+const $ = id => document.getElementById(id);
+
+function showTab(id,btn){
+ document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+ $(id).classList.add('active');
+ document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
+}
+
+function getDate(){
+ const d=new Date();
+ const y=d.getFullYear();
+ const m=String(d.getMonth()+1).padStart(2,'0');
+ const day=String(d.getDate()).padStart(2,'0');
+ return `${y}-${m}-${day}`;
+}
+
+function findArray(obj,depth=0){
+ if(!obj || depth>5)return [];
+ if(Array.isArray(obj)){
+  if(obj.length && (obj[0].teams || obj[0].fixture || obj[0].home || obj[0].away))return obj;
+  for(const v of obj){
+   const found=findArray(v,depth+1);
+   if(found.length)return found;
+  }
+ }
+ if(typeof obj==='object'){
+  for(const v of Object.values(obj)){
+   const found=findArray(v,depth+1);
+   if(found.length)return found;
+  }
+ }
+ return [];
+}
+
+function normalize(f){
+ const home=f.teams?.home?.name || f.home?.name || f.home || f.homeTeam || 'Home';
+ const away=f.teams?.away?.name || f.away?.name || f.away || f.awayTeam || 'Away';
+ const date=f.fixture?.date || f.date || f.kickoff || '';
+ const status=f.fixture?.status?.short || f.status?.short || f.status || 'NS';
+ const league=f.league?.name || f.competition?.name || f.league || 'Football';
+ const gh=f.goals?.home ?? f.score?.fulltime?.home ?? f.homeScore;
+ const ga=f.goals?.away ?? f.score?.fulltime?.away ?? f.awayScore;
+ return {home,away,date,status,league,gh,ga,id:f.fixture?.id || f.id || `${home}-${away}-${date}`};
+}
+
+function isLive(s){
+ return ['1H','2H','HT','ET','LIVE','P','INT'].includes(String(s).toUpperCase());
+}
+
+function isDone(s){
+ return ['FT','AET','PEN','FINISHED'].includes(String(s).toUpperCase());
+}
+
+function safeDate(d){
+ if(!d)return 'Waktu belum tersedia';
+ const x=new Date(d);
+ return isNaN(x)?String(d):x.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+}
+
+async function loadMatches(){
+ $('error').textContent='';
+ $('matches').innerHTML='<div class="empty">Mengambil data pertandingan...</div>';
+ $('connection').textContent='● Menghubungkan API...';
+ const date=$('matchDate').value;
+ try{
+  const response=await fetch(`${API}/api/fixtures?date=${encodeURIComponent(date)}`);
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  if(data.error)throw new Error(data.error);
+  const arr=findArray(data);
+  fixtures=arr.map(normalize);
+  if(!fixtures.length && Array.isArray(data))fixtures=data.map(normalize);
+  $('connection').textContent='● API TERHUBUNG';
+  $('connection').style.color='var(--green)';
+  renderMatches();
+ }catch(e){
+  fixtures=[];
+  $('matches').innerHTML='<div class="empty">Data pertandingan belum dapat dimuat.</div>';
+  $('error').textContent='Koneksi gagal: '+e.message+'. Periksa endpoint dan izin CORS pada backend.';
+  $('connection').textContent='● API BERMASALAH';
+  $('connection').style.color='#ff8888';
+  updateSummary();
+ }
+}
+
+function renderMatches(){
+ $('total').textContent=fixtures.length;
+ $('live').textContent=fixtures.filter(f=>isLive(f.status)).length;
+ $('finished').textContent=fixtures.filter(f=>isDone(f.status)).length;
+ updateSummary();
+ if(!fixtures.length){
+  $('matches').innerHTML='<div class="empty">Tidak ada pertandingan pada tanggal ini.</div>';
+  return;
+ }
+ $('matches').innerHTML=fixtures.map((f,i)=>`
+  <article class="match">
+   <div class="match-top">
+    <span class="league">${escapeHTML(f.league)}</span>
+    <span class="time">${safeDate(f.date)}</span>
+   </div>
+   <div class="teams">
+    <div class="team">${escapeHTML(f.home)}</div>
+    <div class="vs">${f.gh!=null && f.ga!=null ? f.gh+' - '+f.ga : 'VS'}</div>
+    <div class="team">${escapeHTML(f.away)}</div>
+   </div>
+   <div class="details">Status: ${escapeHTML(String(f.status))}</div>
+   <div class="prediction">
+    <strong>Prediksi indikatif: belum tersedia</strong>
+    <button onclick="addPick(${i})">＋ Parlay</button>
+   </div>
+  </article>`).join('');
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function updateSummary(){
+ const total=fixtures.length;
+ const live=fixtures.filter(f=>isLive(f.status)).length;
+ const done=fixtures.filter(f=>isDone(f.status)).length;
+ $('statTotal').textContent=total;
+ $('statLive').textContent=live;
+ $('statDone').textContent=done;
+ $('statsText').textContent=`Terdapat ${total} pertandingan, ${live} pertandingan live dan ${done} pertandingan selesai pada tanggal yang dipilih.`;
+}
+
+function addPick(i){
+ const f=fixtures[i];
+ if(selections.some(s=>s.id===f.id)){
+  alert('Pertandingan sudah dipilih.');
+  return;
+ }
+ selections.push({id:f.id,name:f.home+' vs '+f.away,market:'Pilih hasil',odds:1.50});
+ renderParlay();
+ alert('Pertandingan ditambahkan. Silakan pilih pasar dan masukkan odds.');
+}
+
+function renderParlay(){
+ $('pickCount').textContent=selections.length;
+ if(!selections.length){
+  $('parlayList').innerHTML='<p class="muted">Belum ada pilihan pertandingan.</p>';
+  $('oddsList').innerHTML='';
+  $('totalOdds').textContent='1.00';
+  return;
+ }
+ $('parlayList').innerHTML=selections.map((s,i)=>`
+  <div class="pick">
+   <div><b>${escapeHTML(s.name)}</b><br>
+   <select onchange="setMarket(${i},this.value)">
+    <option ${s.market==='Pilih hasil'?'selected':''}>Pilih hasil</option>
+    <option ${s.market==='Home'?'selected':''}>Home</option>
+    <option ${s.market==='Draw'?'selected':''}>Draw</option>
+    <option ${s.market==='Away'?'selected':''}>Away</option>
+   </select></div>
+   <button onclick="removePick(${i})">Hapus</button>
+  </div>`).join('');
+ $('oddsList').innerHTML=selections.map((s,i)=>`
+  <div class="pick">
+   <span class="muted">Odds pilihan ${i+1}</span>
+   <input type="number" min="1" step="0.01" value="${s.odds}" onchange="setOdds(${i},this.value)" style="width:90px">
+  </div>`).join('');
+ calculateOdds();
+}
+
+function setMarket(i,v){selections[i].market=v}
+function setOdds(i,v){
+ const n=Number(v);
+ if(n>=1)selections[i].odds=n;
+ calculateOdds();
+}
+function calculateOdds(){
+ const total=selections.reduce((a,s)=>a*s.odds,1);
+ $('totalOdds').textContent=total.toFixed(2);
+}
+function removePick(i){selections.splice(i,1);renderParlay()}
+function clearParlay(){selections=[];renderParlay()}
+
+$('today').textContent='FOOTBALL DATA • '+getDate();
+$('matchDate').value=getDate();
+loadMatches();
+</script>
+</body>
+</html>
